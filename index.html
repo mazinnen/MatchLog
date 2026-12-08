@@ -255,11 +255,19 @@ function showTab(t){
 // opts: {mirror:bool, unknown:bool, recentKey:'my'|'opp'}
 function renderPicker(el,game,current,onPick,opts){
   const st={q:''};
-  const draw=()=>{
+  // 検索欄は1回だけ作り、候補（res）だけを書き換える（日本語入力の変換を邪魔しないため）
+  el.innerHTML='<input type="text" placeholder="デッキ名で検索・新規入力" data-q enterkeyhint="search"><div data-res></div>';
+  const q=el.querySelector('[data-q]'),res=el.querySelector('[data-res]');
+  let composing=false;
+  q.addEventListener('compositionstart',()=>{composing=true});
+  q.addEventListener('compositionend',()=>{composing=false;st.q=q.value;draw()});
+  q.addEventListener('input',e=>{if(composing||e.isComposing)return;st.q=q.value;draw()});
+  const chip=(n,cur)=>'<button class="chip'+(n===cur?' on':'')+'" data-name="'+esc(n)+'">'+esc(n)+'</button>';
+  const clear=()=>{st.q='';q.value='';q.blur()};
+  function draw(){
     const all=decksOf(game);
-    const rec=(S.recent[opts.recentKey][game]||[]).filter(n=>all.some(d=>d.name===n)||S.localDecks.some(d=>d.name===n));
-    let h='<input type="text" placeholder="デッキ名で検索・新規入力" value="'+esc(st.q)+'" data-q>';
-    h+='<div class="chips">';
+    const rec=(S.recent[opts.recentKey][game]||[]).filter(n=>all.some(d=>d.name===n));
+    let h='<div class="chips">';
     if(opts.mirror)h+='<button class="chip sp" data-mirror>ミラー</button>';
     if(st.q){
       const n=norm(st.q);
@@ -281,19 +289,16 @@ function renderPicker(el,game,current,onPick,opts){
       h+='</details>';
     }
     if(!all.length&&!rec.length)h+='<div class="muted" style="margin-top:6px">デッキ一覧が未取得です。検索欄に入力すると新規登録できます。</div>';
-    el.innerHTML=h;
-    const q=el.querySelector('[data-q]');
-    q.oninput=()=>{st.q=q.value;const pos=q.selectionStart;draw();const q2=el.querySelector('[data-q]');q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}};
-    el.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>{st.q='';onPick({name:b.dataset.name})});
-    const m=el.querySelector('[data-mirror]');if(m)m.onclick=()=>{st.q='';onPick({mirror:true})};
-    const nw=el.querySelector('[data-new]');if(nw)nw.onclick=()=>{const v=st.q.trim();addLocalDeck(game,v);st.q='';save();onPick({name:v})};
-    const uk=el.querySelector('[data-unk]');if(uk)uk.onclick=()=>{
-      let note=st.q.trim();
-      if(!note){openNote(v=>{onPick({unknown:true,note:v})});return}
-      st.q='';onPick({unknown:true,note});
+    res.innerHTML=h;
+    res.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>{clear();onPick({name:b.dataset.name})});
+    const m=res.querySelector('[data-mirror]');if(m)m.onclick=()=>{clear();onPick({mirror:true})};
+    const nw=res.querySelector('[data-new]');if(nw)nw.onclick=()=>{const v=st.q.trim();addLocalDeck(game,v);clear();save();onPick({name:v})};
+    const uk=res.querySelector('[data-unk]');if(uk)uk.onclick=()=>{
+      const note=st.q.trim();
+      if(!note){openNote(v=>onPick({unknown:true,note:v}));return}
+      clear();onPick({unknown:true,note});
     };
-  };
-  const chip=(n,cur)=>'<button class="chip'+(n===cur?' on':'')+'" data-name="'+esc(n)+'">'+esc(n)+'</button>';
+  }
   draw();
 }
 function openNote(cb){
