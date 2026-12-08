@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="対戦記録">
+<meta name="theme-color" content="#1f2937">
+<title>対戦記録</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--sub:#6b7280;--line:#e5e7eb;--pri:#2563eb;--win:#16a34a;--lose:#dc2626;--draw:#a16207;--warn:#f59e0b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:#1f2937;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1}
+#syncBadge{font-size:13px;padding:4px 10px;border-radius:99px;background:#374151;border:0;color:#fff}
+#syncBadge.pending{background:var(--warn);color:#111}
+main{padding:12px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--sub);font-weight:600}
+label.f{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+input[type=text],input[type=date],input[type=url],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:180px;font-family:inherit}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 14px;font-size:15px;color:var(--ink)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip.sp{border-style:dashed}
+.big{display:grid;gap:8px}
+.big.c2{grid-template-columns:1fr 1fr}
+.big.c4{grid-template-columns:repeat(4,1fr)}
+.big.c3{grid-template-columns:repeat(3,1fr)}
+.btn{border:0;border-radius:12px;padding:16px 8px;font-size:18px;font-weight:700;background:#e5e7eb;color:var(--ink)}
+.btn.on{background:var(--pri);color:#fff}
+.btn.win{background:var(--win);color:#fff}
+.btn.lose{background:var(--lose);color:#fff}
+.btn.draw{background:var(--draw);color:#fff}
+.btn.sm{padding:10px 8px;font-size:15px;font-weight:600}
+.btn.pri{background:var(--pri);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);font-weight:600}
+.sel{font-size:20px;font-weight:700;padding:6px 0}
+.sel small{font-size:13px;color:var(--sub);font-weight:400;margin-left:6px}
+.muted{color:var(--sub);font-size:13px}
+.sesshead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rec{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rec:first-child{border-top:0}
+.rec .r{width:34px;text-align:center;color:var(--sub);font-size:13px}
+.rec .d{flex:1;min-width:0}
+.rec .d b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res{min-width:44px;text-align:center;font-weight:700;border-radius:8px;padding:4px 6px;color:#fff;font-size:14px}
+.res.勝,.res.不戦勝{background:var(--win)}.res.負,.res.不戦敗{background:var(--lose)}.res.分{background:var(--draw)}
+.flag{display:inline-block;font-size:11px;background:var(--warn);color:#111;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:4px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:12px 0 10px;font-size:13px;color:var(--sub)}
+nav button.on{color:var(--pri);font-weight:700}
+nav button span{display:block;font-size:20px;line-height:1.2}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
+#toast.show{opacity:1}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+details summary{cursor:pointer;color:var(--pri);font-size:14px;margin-top:10px}
+.grp{font-size:12px;color:var(--sub);margin:10px 0 0}
+table.pv{width:100%;border-collapse:collapse;font-size:13px}
+table.pv td,table.pv th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.stat{font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>対戦記録</h1><button id="syncBadge" onclick="syncNow()">同期済み</button></header>
+<main>
+  <!-- 入力 -->
+  <section id="tab-input">
+    <div id="sessSetup" class="card">
+      <h2>大会・対戦会を始める</h2>
+      <label class="f">ゲーム</label>
+      <div id="gameBtns" class="chips"></div>
+      <div class="row">
+        <div><label class="f">日付</label><input type="date" id="sDate"></div>
+      </div>
+      <label class="f">大会名</label>
+      <input type="text" id="sEvent" placeholder="例：ユニチケ">
+      <div id="evChips" class="chips"></div>
+      <label class="f">場所</label>
+      <input type="text" id="sPlace" placeholder="例：バトロコ川崎">
+      <div id="plChips" class="chips"></div>
+      <label class="f">自分のデッキ</label>
+      <div class="sel" id="myDeckSel">未選択</div>
+      <div id="myPicker"></div>
+      <div style="margin-top:14px"><button class="btn pri" style="width:100%" onclick="startSession()">この内容で記録開始</button></div>
+    </div>
+
+    <div id="sessRun" class="hide">
+      <div class="card">
+        <div class="sesshead">
+          <div>
+            <div class="muted" id="runMeta"></div>
+            <div class="stat" id="runTitle"></div>
+            <div class="muted" id="runScore"></div>
+          </div>
+          <button class="btn sm ghost" onclick="editSession()">変更</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 id="roundTitle">第1回戦</h2>
+        <div class="sel" id="oppSel">相手デッキを選択</div>
+        <div id="oppPicker"></div>
+        <label class="f">先攻・後攻</label>
+        <div class="big c2">
+          <button class="btn" id="t先" onclick="setTurn('先')">先攻</button>
+          <button class="btn" id="t後" onclick="setTurn('後')">後攻</button>
+        </div>
+        <label class="f">結果（押すと記録されます）</label>
+        <div class="big c3">
+          <button class="btn win" onclick="commit('勝')">勝ち</button>
+          <button class="btn lose" onclick="commit('負')">負け</button>
+          <button class="btn draw" onclick="commit('分')">引分</button>
+        </div>
+        <div class="big c2" style="margin-top:8px">
+          <button class="btn sm ghost" onclick="commit('不戦勝')">不戦勝</button>
+          <button class="btn sm ghost" onclick="commit('不戦敗')">不戦敗</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>この大会の記録</h2>
+        <div id="runList"></div>
+        <div style="margin-top:12px"><button class="btn sm ghost" style="width:100%" onclick="endSession()">大会を終了する</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 履歴 -->
+  <section id="tab-hist" class="hide">
+    <div class="card"><h2>要確認（相手デッキ不明など）</h2><div id="checkList"></div></div>
+    <div id="histList"></div>
+  </section>
+
+  <!-- 取り込み -->
+  <section id="tab-import" class="hide">
+    <div class="card">
+      <h2>メモ帳から取り込む</h2>
+      <div class="muted">メモをそのまま貼り付けてください。日付の行ごとに1大会として読み込みます。</div>
+      <label class="f">ゲーム</label>
+      <div id="impGameBtns" class="chips"></div>
+      <label class="f">メモ</label>
+      <textarea id="impText" placeholder="2026/12/8&#10;ユニチケ　バトロコ川崎&#10;終物語&#10;ノアの箱舟後×&#10;ミラー後×"></textarea>
+      <div style="margin-top:10px"><button class="btn sm pri" style="width:100%" onclick="previewImport()">読み込み内容を確認</button></div>
+    </div>
+    <div class="card hide" id="impPreviewCard">
+      <h2>確認</h2>
+      <div id="impPreview"></div>
+      <div style="margin-top:10px"><button class="btn sm pri" style="width:100%" onclick="doImport()">この内容で追加</button></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="tab-set" class="hide">
+    <div class="card">
+      <h2>スプレッドシート連携</h2>
+      <label class="f">Apps Script の URL（…/exec）</label>
+      <input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <label class="f">合言葉（Apps Script 側の TOKEN と同じもの・空でも可）</label>
+      <input type="text" id="gasToken">
+      <div class="big c2" style="margin-top:10px">
+        <button class="btn sm pri" onclick="saveSettings()">保存</button>
+        <button class="btn sm ghost" onclick="loadDecks(true)">デッキ一覧を再取得</button>
+      </div>
+      <div class="muted" id="deckInfo" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>ゲームの追加</h2>
+      <div class="row"><input type="text" id="newGame" placeholder="ゲーム名"><button class="btn sm ghost" style="flex:0 0 80px" onclick="addGame()">追加</button></div>
+      <div class="muted" style="margin-top:6px">デッキ一覧はスプレッドシートの「デッキマスタ」から読み込みます。アプリで新しく入力したデッキも送信時にマスタへ追加されます。</div>
+    </div>
+    <div class="card">
+      <h2>バックアップ</h2>
+      <div class="big c2">
+        <button class="btn sm ghost" onclick="exportCsv()">CSVを書き出す</button>
+        <button class="btn sm ghost" onclick="resendAll()">全件を再送信</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="input" onclick="showTab('input')"><span>✏️</span>入力</button>
+  <button data-tab="hist" onclick="showTab('hist')"><span>📋</span>履歴</button>
+  <button data-tab="import" onclick="showTab('import')"><span>📥</span>取り込み</button>
+  <button data-tab="set" onclick="showTab('set')"><span>⚙️</span>設定</button>
+</nav>
+<div id="toast"></div>
+<div id="ovRoot"></div>
+
+<script>
+/* ===== 保存 ===== */
+const KEY='taisen-v1';
+const DEFAULT_GAMES=['UNION ARENA','ビルディバイド-ブライト-','ONE PIECE'];
+const RESULTS=['勝','負','分','不戦勝','不戦敗'];
+let S=load();
+function load(){
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  s=s||{};
+  s.settings=s.settings||{gasUrl:'',token:''};
+  s.games=s.games||DEFAULT_GAMES.slice();
+  s.decks=s.decks||[];          // {game,group,name,alias:[]}
+  s.localDecks=s.localDecks||[];// アプリで追加したデッキ
+  s.records=s.records||[];      // 対戦記録
+  s.deletes=s.deletes||[];      // 未送信の削除ID
+  s.recent=s.recent||{events:[],places:[],my:{},opp:{}};
+  s.session=s.session||null;
+  s.draftGame=s.draftGame||s.games[0];
+  return s;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('端末への保存に失敗しました')}updateBadge()}
+
+/* ===== 共通 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s・･\-ー＿_]/g,'');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
+function pushRecent(arr,v,max=8){if(!v)return arr;arr=arr.filter(x=>x!==v);arr.unshift(v);return arr.slice(0,max)}
+function decksOf(game){
+  const m=new Map();
+  for(const d of S.decks.concat(S.localDecks)) if(d.game===game&&d.name&&!m.has(d.name)) m.set(d.name,d);
+  return [...m.values()];
+}
+function resolveDeck(game,text){
+  const n=norm(text);if(!n)return null;
+  for(const d of decksOf(game)){
+    if(norm(d.name)===n)return d.name;
+    if((d.alias||[]).some(a=>norm(a)===n))return d.name;
+  }
+  return null;
+}
+function addLocalDeck(game,name){
+  if(!name||resolveDeck(game,name))return;
+  S.localDecks.push({game,group:'',name,alias:[]});
+}
+
+/* ===== タブ ===== */
+function showTab(t){
+  for(const s of ['input','hist','import','set'])$('tab-'+s).classList.toggle('hide',s!==t);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t==='hist')renderHist();
+  if(t==='import')renderImportGames();
+  if(t==='set')renderSettings();
+  window.scrollTo(0,0);
+}
+
+/* ===== デッキ選択 ===== */
+// opts: {mirror:bool, unknown:bool, recentKey:'my'|'opp'}
+function renderPicker(el,game,current,onPick,opts){
+  const st={q:''};
+  const draw=()=>{
+    const all=decksOf(game);
+    const rec=(S.recent[opts.recentKey][game]||[]).filter(n=>all.some(d=>d.name===n)||S.localDecks.some(d=>d.name===n));
+    let h='<input type="text" placeholder="デッキ名で検索・新規入力" value="'+esc(st.q)+'" data-q>';
+    h+='<div class="chips">';
+    if(opts.mirror)h+='<button class="chip sp" data-mirror>ミラー</button>';
+    if(st.q){
+      const n=norm(st.q);
+      const hit=all.filter(d=>norm(d.name).includes(n)||(d.alias||[]).some(a=>norm(a).includes(n))||norm(d.group).includes(n));
+      for(const d of hit.slice(0,30))h+=chip(d.name,current);
+      if(!resolveDeck(game,st.q)){
+        h+='<button class="chip sp" data-new>＋「'+esc(st.q)+'」を新しいデッキで登録</button>';
+        if(opts.unknown)h+='<button class="chip sp" data-unk>？「'+esc(st.q)+'」を不明メモで記録</button>';
+      }
+    }else{
+      for(const n of rec)h+=chip(n,current);
+      if(opts.unknown)h+='<button class="chip sp" data-unk>？ 不明（メモして後で調べる）</button>';
+    }
+    h+='</div>';
+    if(!st.q&&all.length){
+      const groups={};for(const d of all)(groups[d.group||'その他']=groups[d.group||'その他']||[]).push(d);
+      h+='<details><summary>すべてのデッキ（'+all.length+'）</summary>';
+      for(const g of Object.keys(groups)){h+='<div class="grp">'+esc(g)+'</div><div class="chips">';for(const d of groups[g])h+=chip(d.name,current);h+='</div>'}
+      h+='</details>';
+    }
+    if(!all.length&&!rec.length)h+='<div class="muted" style="margin-top:6px">デッキ一覧が未取得です。検索欄に入力すると新規登録できます。</div>';
+    el.innerHTML=h;
+    const q=el.querySelector('[data-q]');
+    q.oninput=()=>{st.q=q.value;const pos=q.selectionStart;draw();const q2=el.querySelector('[data-q]');q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}};
+    el.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>{st.q='';onPick({name:b.dataset.name})});
+    const m=el.querySelector('[data-mirror]');if(m)m.onclick=()=>{st.q='';onPick({mirror:true})};
+    const nw=el.querySelector('[data-new]');if(nw)nw.onclick=()=>{const v=st.q.trim();addLocalDeck(game,v);st.q='';save();onPick({name:v})};
+    const uk=el.querySelector('[data-unk]');if(uk)uk.onclick=()=>{
+      let note=st.q.trim();
+      if(!note){openNote(v=>{onPick({unknown:true,note:v})});return}
+      st.q='';onPick({unknown:true,note});
+    };
+  };
+  const chip=(n,cur)=>'<button class="chip'+(n===cur?' on':'')+'" data-name="'+esc(n)+'">'+esc(n)+'</button>';
+  draw();
+}
+function openNote(cb){
+  $('ovRoot').innerHTML='<div class="ov" id="ov"><div class="sheet"><h2 style="margin-top:0;font-size:16px">相手デッキのメモ</h2><div class="muted">特徴的なカードなど。後で履歴の「要確認」から修正できます。</div><input type="text" id="noteIn" style="margin-top:10px" placeholder="例：赤緑、〇〇を使ってた"><div class="big c2" style="margin-top:12px"><button class="btn sm ghost" onclick="closeOv()">やめる</button><button class="btn sm pri" id="noteOk">決定</button></div></div></div>';
+  $('noteIn').focus();
+  $('noteOk').onclick=()=>{const v=$('noteIn').value.trim();closeOv();cb(v)};
+}
+function closeOv(){$('ovRoot').innerHTML=''}
+
+/* ===== 大会セッション ===== */
+let draft={myDeck:''};
+function renderSetup(){
+  const g=S.draftGame;
+  $('gameBtns').innerHTML=S.games.map(x=>'<button class="chip'+(x===g?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>').join('');
+  $('gameBtns').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.draftGame=b.dataset.g;draft.myDeck=(S.recent.my[S.draftGame]||[])[0]||'';save();renderSetup()});
+  if(!$('sDate').value)$('sDate').value=today();
+  $('evChips').innerHTML=S.recent.events.map(v=>'<button class="chip" data-v="'+esc(v)+'">'+esc(v)+'</button>').join('');
+  $('evChips').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{$('sEvent').value=b.dataset.v});
+  $('plChips').innerHTML=S.recent.places.map(v=>'<button class="chip" data-v="'+esc(v)+'">'+esc(v)+'</button>').join('');
+  $('plChips').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{$('sPlace').value=b.dataset.v});
+  if(!draft.myDeck)draft.myDeck=(S.recent.my[g]||[])[0]||'';
+  $('myDeckSel').innerHTML=draft.myDeck?esc(draft.myDeck):'<span class="muted">未選択</span>';
+  renderPicker($('myPicker'),g,draft.myDeck,p=>{draft.myDeck=p.name;renderSetup()},{recentKey:'my'});
+}
+function startSession(){
+  if(!draft.myDeck){toast('自分のデッキを選んでください');return}
+  const sess={id:uid(),game:S.draftGame,date:$('sDate').value||today(),event:$('sEvent').value.trim(),place:$('sPlace').value.trim(),myDeck:draft.myDeck};
+  if(S.session&&S.session._editing){
+    // 既存記録にも反映
+    const old=S.session;
+    for(const r of S.records)if(r.sess===old.id){Object.assign(r,{game:sess.game,date:sess.date,event:sess.event,place:sess.place,myDeck:sess.myDeck,dirty:true});if(r.mirror)r.oppDeck=sess.myDeck}
+    sess.id=old.id;
+  }
+  S.session=sess;
+  S.recent.events=pushRecent(S.recent.events,sess.event);
+  S.recent.places=pushRecent(S.recent.places,sess.place);
+  S.recent.my[sess.game]=pushRecent(S.recent.my[sess.game]||[],sess.myDeck);
+  save();resetPending();renderInput();syncSoon();
+}
+function editSession(){
+  const s=S.session;S.session._editing=true;S.draftGame=s.game;draft.myDeck=s.myDeck;
+  $('sDate').value=s.date;$('sEvent').value=s.event;$('sPlace').value=s.place;
+  $('sessSetup').classList.remove('hide');$('sessRun').classList.add('hide');renderSetup();
+}
+function endSession(){
+  S.session=null;save();
+  $('sEvent').value='';$('sPlace').value='';$('sDate').value=today();
+  renderInput();syncNow();toast('お疲れさまでした！');
+}
+
+/* ===== 1試合の入力 ===== */
+let pend={};
+function resetPending(){pend={opp:'',mirror:false,unknown:false,note:'',turn:''}}
+function sessRecords(){return S.session?S.records.filter(r=>r.sess===S.session.id).sort((a,b)=>a.round-b.round):[]}
+function renderInput(){
+  const s=S.session;
+  $('sessSetup').classList.toggle('hide',!!s);$('sessRun').classList.toggle('hide',!s);
+  if(!s){renderSetup();return}
+  delete s._editing;
+  const recs=sessRecords();
+  $('runMeta').textContent=s.date.replace(/-/g,'/')+'　'+s.game;
+  $('runTitle').textContent=[s.event,s.place].filter(Boolean).join('　')||'（大会名なし）';
+  $('runScore').textContent='自分：'+s.myDeck+'　'+score(recs);
+  $('roundTitle').textContent='第'+(recs.length+1)+'回戦';
+  $('oppSel').innerHTML=pend.mirror?'ミラー<small>'+esc(s.myDeck)+'</small>':pend.unknown?'不明<small>'+esc(pend.note)+'</small>':pend.opp?esc(pend.opp):'<span class="muted">相手デッキを選択</span>';
+  renderPicker($('oppPicker'),s.game,pend.mirror?'':pend.opp,p=>{
+    pend.mirror=!!p.mirror;pend.unknown=!!p.unknown;pend.note=p.note||'';pend.opp=p.mirror?s.myDeck:p.unknown?'不明':p.name;renderInput();
+  },{mirror:true,unknown:true,recentKey:'opp'});
+  for(const t of ['先','後'])$('t'+t).classList.toggle('on',pend.turn===t);
+  $('runList').innerHTML=recs.length?recs.map(recRow).join(''):'<div class="muted">まだ記録はありません</div>';
+  bindRecRows($('runList'));
+}
+function setTurn(t){pend.turn=pend.turn===t?'':t;renderInput()}
+function commit(result){
+  const s=S.session;const bye=result==='不戦勝'||result==='不戦敗';
+  if(!bye&&!pend.opp){toast('先に相手デッキを選んでください');return}
+  const recs=sessRecords();
+  const r={id:uid(),sess:s.id,game:s.game,date:s.date,event:s.event,place:s.place,round:recs.length+1,myDeck:s.myDeck,
+    oppDeck:bye?(pend.opp||''):pend.opp,turn:bye?'':pend.turn,result,note:pend.mirror?'ミラー':pend.note,
+    check:pend.unknown,mirror:pend.mirror,dirty:true};
+  S.records.push(r);
+  if(pend.opp&&!pend.unknown&&!pend.mirror)S.recent.opp[s.game]=pushRecent(S.recent.opp[s.game]||[],pend.opp,12);
+  save();resetPending();renderInput();toast('第'+r.round+'回戦を記録しました');syncSoon();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function score(recs){
+  const c={勝:0,負:0,分:0};
+  for(const r of recs){if(r.result==='勝'||r.result==='不戦勝')c.勝++;else if(r.result==='負'||r.result==='不戦敗')c.負++;else c.分++}
+  return c.勝+'勝'+c.負+'敗'+(c.分?c.分+'分':'');
+}
+function recRow(r){
+  const opp=r.mirror?'ミラー':r.oppDeck||'—';
+  return '<div class="rec" data-id="'+r.id+'"><div class="r">R'+r.round+'</div><div class="d"><b>'+esc(opp)+(r.check?'<span class="flag">要確認</span>':'')+(r.dirty?'<span class="dot" title="未送信"></span>':'')+'</b><span class="muted">'+(r.turn?r.turn+'攻':'')+(r.note&&!r.mirror?' '+esc(r.note):'')+'</span></div><div class="res '+r.result+'">'+r.result+'</div></div>';
+}
+function bindRecRows(el){el.querySelectorAll('.rec').forEach(x=>x.onclick=()=>openEdit(x.dataset.id))}
+
+/* ===== 記録の修正 ===== */
+function openEdit(id){
+  const r=S.records.find(x=>x.id===id);if(!r)return;
+  const opt=(arr,v)=>arr.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
+  const names=decksOf(r.game).map(d=>d.name);
+  $('ovRoot').innerHTML='<div class="ov"><div class="sheet">'+
+   '<h2 style="margin-top:0;font-size:16px">'+esc(r.date.replace(/-/g,'/'))+' '+esc(r.event)+' 第'+r.round+'回戦</h2>'+
+   '<label class="f">相手デッキ</label><input type="text" id="eOpp" list="eList" value="'+esc(r.oppDeck)+'"><datalist id="eList">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
+   '<div class="row"><div><label class="f">先後</label><select id="eTurn">'+opt(['','先','後'],r.turn)+'</select></div><div><label class="f">結果</label><select id="eRes">'+opt(RESULTS,r.result)+'</select></div><div><label class="f">回戦</label><input type="text" id="eRound" inputmode="numeric" value="'+r.round+'"></div></div>'+
+   '<label class="f">メモ</label><input type="text" id="eNote" value="'+esc(r.note)+'">'+
+   '<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="eChk"'+(r.check?' checked':'')+'> 要確認</label>'+
+   '<div class="big c3" style="margin-top:14px"><button class="btn sm ghost" style="color:var(--lose)" id="eDel">削除</button><button class="btn sm ghost" onclick="closeOv()">閉じる</button><button class="btn sm pri" id="eOk">保存</button></div></div></div>';
+  $('eOk').onclick=()=>{
+    const opp=$('eOpp').value.trim();
+    const canon=resolveDeck(r.game,opp);
+    r.oppDeck=canon||opp;r.turn=$('eTurn').value;r.result=$('eRes').value;r.note=$('eNote').value.trim();
+    r.round=parseInt($('eRound').value)||r.round;r.check=$('eChk').checked;r.mirror=r.oppDeck===r.myDeck&&!!r.oppDeck;r.dirty=true;
+    if(opp&&!canon&&opp!=='不明')addLocalDeck(r.game,opp);
+    save();closeOv();refresh();syncSoon();
+  };
+  $('eDel').onclick=()=>{
+    if($('eDel').dataset.c!=='1'){$('eDel').dataset.c='1';$('eDel').textContent='もう一度押すと削除';return}
+    S.records=S.records.filter(x=>x.id!==id);
+    if(r.sent)S.deletes.push(id);
+    save();closeOv();refresh();syncSoon();
+  };
+}
+function refresh(){renderInput();if(!$('tab-hist').classList.contains('hide'))renderHist()}
+
+/* ===== 履歴 ===== */
+function renderHist(){
+  const chk=S.records.filter(r=>r.check);
+  $('checkList').innerHTML=chk.length?chk.map(r=>'<div class="muted" style="margin-top:8px">'+esc(r.date.replace(/-/g,'/'))+' '+esc(r.event)+'</div>'+recRow(r)).join(''):'<div class="muted">ありません</div>';
+  const groups={};
+  for(const r of S.records){const k=r.sess||(r.date+'|'+r.event+'|'+r.game);(groups[k]=groups[k]||[]).push(r)}
+  const keys=Object.keys(groups).sort((a,b)=>groups[b][0].date.localeCompare(groups[a][0].date));
+  $('histList').innerHTML=keys.slice(0,60).map(k=>{
+    const rs=groups[k].sort((a,b)=>a.round-b.round);const f=rs[0];
+    return '<div class="card"><div class="muted">'+esc(f.date.replace(/-/g,'/'))+'　'+esc(f.game)+'</div><div class="stat">'+esc([f.event,f.place].filter(Boolean).join('　')||'（大会名なし）')+'</div><div class="muted">自分：'+esc(f.myDeck)+'　'+score(rs)+'</div><div style="margin-top:6px">'+rs.map(recRow).join('')+'</div></div>';
+  }).join('')||'<div class="card muted">記録はまだありません</div>';
+  bindRecRows($('checkList'));bindRecRows($('histList'));
+}
+
+/* ===== メモ取り込み ===== */
+let impGame=null,impRows=[];
+function renderImportGames(){
+  impGame=impGame||S.draftGame;
+  $('impGameBtns').innerHTML=S.games.map(x=>'<button class="chip'+(x===impGame?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>').join('');
+  $('impGameBtns').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{impGame=b.dataset.g;renderImportGames()});
+}
+const RES_TOKENS=[['不戦勝','不戦勝'],['不戦敗','不戦敗'],['引き分け','分'],['引分け','分'],['引分','分'],['勝ち','勝'],['負け','負'],['ドロー','分'],['勝','勝'],['負','負'],['分','分'],['〇','勝'],['○','勝'],['◯','勝'],['⭕','勝'],['o','勝'],['×','負'],['✕','負'],['✖','負'],['x','負'],['△','分']];
+function parseDate(line,fallbackYear){
+  const t=line.normalize('NFKC').trim();
+  let m=t.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})日?(?:\s*[(（].*[)）])?$/);
+  if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=t.match(/^(\d{1,2})[\/月](\d{1,2})日?(?:\s*[(（].*[)）])?$/);
+  if(m)return fallbackYear+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');
+  return null;
+}
+function parseRound(line){
+  let t=line.trim().replace(/^(第?\d+(回戦|戦目|R)?[.:：)）\s]*|R\d+[.:：\s]*)/i,'').trim();
+  const tn=t.normalize('NFKC');
+  let result='';
+  for(const [tok,v] of RES_TOKENS){
+    const tk=tok.normalize('NFKC');
+    if(tn.toLowerCase().endsWith(tk.toLowerCase())){
+      // 英字の o / x は直前が英字ならデッキ名の一部とみなす
+      if(/^[ox]$/i.test(tk)&&/[a-z]$/i.test(tn.slice(0,-1)))continue;
+      result=v;t=tn.slice(0,tn.length-tk.length).trim();break;
+    }
+  }
+  let turn='';
+  const m=t.match(/^(.*?)[\s　]*(先攻|後攻|先|後)$/);
+  if(m){turn=m[2][0];t=m[1].trim()}
+  else{const m2=t.match(/^(先攻|後攻|先|後)[\s　]*(.*)$/);if(m2&&m2[2]){turn=m2[1][0];t=m2[2].trim()}}
+  return {deck:t,turn,result};
+}
+function parseMemo(text,game){
+  const year=new Date().getFullYear();
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const out=[];let cur=null;
+  for(const line of lines){
+    const d=parseDate(line,year);
+    if(d){cur={date:d,head:[],rounds:[]};out.push(cur);continue}
+    if(!cur){cur={date:today(),head:[],rounds:[],noDate:true};out.push(cur)}
+    if(cur.head.length<2)cur.head.push(line);else cur.rounds.push(line);
+  }
+  const rows=[];
+  for(const b of out){
+    const ev=(b.head[0]||'').split(/[\s　]+/);
+    const event=ev[0]||'',place=ev.slice(1).join(' ');
+    const myRaw=b.head[1]||'';const myDeck=resolveDeck(game,myRaw)||myRaw;
+    const sess='imp-'+uid();
+    b.rounds.forEach((line,i)=>{
+      const p=parseRound(line);
+      const r={id:uid(),sess,game,date:b.date,event,place,round:i+1,myDeck,oppDeck:'',turn:p.turn,result:p.result,note:'',check:false,mirror:false,dirty:true,src:line};
+      const dk=norm(p.deck);
+      if(r.result==='不戦勝'||r.result==='不戦敗'){r.oppDeck=p.deck?(resolveDeck(game,p.deck)||p.deck):'';}
+      else if([norm('ミラー'),norm('みらー'),'mirror','同系','同型'].includes(dk)){r.oppDeck=myDeck;r.mirror=true;r.note='ミラー'}
+      else{const c=resolveDeck(game,p.deck);if(c)r.oppDeck=c;else{r.oppDeck=p.deck;r.check=true;r.note='マスタ未登録'}}
+      if(!r.result){r.check=true;r.note=(r.note?r.note+'／':'')+'勝敗が読めません'}
+      if(b.noDate){r.check=true;r.note=(r.note?r.note+'／':'')+'日付なし'}
+      rows.push(r);
+    });
+    if(myRaw&&!resolveDeck(game,myRaw)&&rows.length)rows.filter(r=>r.sess===sess).forEach(r=>{r.check=true;r.note=(r.note?r.note+'／':'')+'自分デッキがマスタ未登録'});
+  }
+  return rows;
+}
+function previewImport(){
+  impRows=parseMemo($('impText').value,impGame);
+  $('impPreviewCard').classList.toggle('hide',false);
+  if(!impRows.length){$('impPreview').innerHTML='<div class="muted">読み込める対戦がありませんでした</div>';return}
+  let h='<table class="pv"><tr><th>日付/大会</th><th>R</th><th>自分→相手</th><th>先後</th><th>結果</th></tr>';
+  for(const r of impRows)h+='<tr><td>'+esc(r.date.slice(5).replace('-','/'))+'<br><span class="muted">'+esc(r.event)+'</span></td><td>'+r.round+'</td><td>'+esc(r.myDeck)+'<br>→ '+esc(r.mirror?'ミラー':r.oppDeck||'—')+(r.check?'<br><span class="flag">'+esc(r.note)+'</span>':'')+'</td><td>'+esc(r.turn)+'</td><td>'+esc(r.result||'？')+'</td></tr>';
+  h+='</table><div class="muted" style="margin-top:6px">「要確認」の行も追加され、あとで履歴から直せます。</div>';
+  $('impPreview').innerHTML=h;
+}
+function doImport(){
+  if(!impRows.length)return;
+  for(const r of impRows){if(!r.result)r.result='分';delete r.src;S.records.push(r)}
+  toast(impRows.length+'件を追加しました');impRows=[];$('impText').value='';$('impPreviewCard').classList.add('hide');
+  save();syncSoon();
+}
+
+/* ===== 送信 ===== */
+let syncing=false,syncT;
+function updateBadge(){
+  const n=S.records.filter(r=>r.dirty).length+S.deletes.length;
+  const b=$('syncBadge');
+  if(!S.settings.gasUrl){b.textContent='未連携（端末に保存中）';b.className=n?'pending':'';return}
+  b.textContent=syncing?'送信中…':n?'未送信 '+n+'件':'同期済み';b.className=n?'pending':'';
+}
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,800)}
+async function syncNow(){
+  if(!S.settings.gasUrl){if(S.records.some(r=>r.dirty))toast('設定でApps ScriptのURLを入れると送信できます');return}
+  if(syncing)return;
+  const recs=S.records.filter(r=>r.dirty);const dels=S.deletes.slice();
+  if(!recs.length&&!dels.length){updateBadge();return}
+  syncing=true;updateBadge();
+  try{
+    const body={token:S.settings.token,records:recs.map(r=>({id:r.id,date:r.date,game:r.game,event:r.event,place:r.place,round:r.round,myDeck:r.myDeck,oppDeck:r.oppDeck,turn:r.turn,result:r.result,note:r.note,check:r.check})),deletes:dels,
+      newDecks:S.localDecks};
+    const res=await fetch(S.settings.gasUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    const j=await res.json();
+    if(!j.ok)throw new Error(j.error||'error');
+    const sentIds=new Set(recs.map(r=>r.id));
+    for(const r of S.records)if(sentIds.has(r.id)){r.dirty=false;r.sent=true}
+    S.deletes=S.deletes.filter(id=>!dels.includes(id));
+    if(j.decks){S.decks=j.decks;S.localDecks=S.localDecks.filter(l=>!S.decks.some(d=>d.game===l.game&&d.name===l.name))}
+    save();
+  }catch(e){toast('送信できませんでした（電波が戻ったら再送します）')}
+  syncing=false;updateBadge();refresh();
+}
+async function loadDecks(manual){
+  if(!S.settings.gasUrl){if(manual)toast('URLを入れてください');return}
+  try{
+    const u=S.settings.gasUrl+(S.settings.gasUrl.includes('?')?'&':'?')+'token='+encodeURIComponent(S.settings.token||'');
+    const j=await (await fetch(u)).json();
+    if(!j.ok)throw new Error(j.error);
+    S.decks=j.decks||[];if(j.games&&j.games.length)S.games=[...new Set(S.games.concat(j.games))];
+    save();if(manual)toast('デッキ '+S.decks.length+'件を読み込みました');renderSettings();refresh();
+  }catch(e){if(manual)toast('読み込めませんでした：'+e.message)}
+}
+window.addEventListener('online',syncNow);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+
+/* ===== 設定 ===== */
+function renderSettings(){
+  $('gasUrl').value=S.settings.gasUrl;$('gasToken').value=S.settings.token;
+  const c={};for(const d of S.decks)c[d.game]=(c[d.game]||0)+1;
+  $('deckInfo').textContent='読み込み済みデッキ：'+(Object.entries(c).map(([g,n])=>g+' '+n+'件').join('／')||'なし');
+}
+function saveSettings(){S.settings.gasUrl=$('gasUrl').value.trim();S.settings.token=$('gasToken').value.trim();save();toast('保存しました');loadDecks(true);syncNow()}
+function addGame(){const v=$('newGame').value.trim();if(!v)return;if(!S.games.includes(v))S.games.push(v);$('newGame').value='';save();toast('追加しました');renderSetup()}
+function exportCsv(){
+  const cols=['id','date','game','event','place','round','myDeck','oppDeck','turn','result','note','check'];
+  const head=['記録ID','日付','ゲーム','大会名','場所','回戦','自分デッキ','相手デッキ','先後','勝敗','メモ','要確認'];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='﻿'+[head.map(q).join(',')].concat(S.records.map(r=>cols.map(c=>q(r[c])).join(','))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='対戦記録_'+today()+'.csv';a.click();
+}
+function resendAll(){for(const r of S.records)r.dirty=true;save();syncNow()}
+
+/* ===== 起動 ===== */
+resetPending();renderInput();updateBadge();loadDecks(false);syncNow();
+</script>
+</body>
+</html>
